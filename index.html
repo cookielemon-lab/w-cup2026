@@ -1,0 +1,1050 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>トーナメント予想バトル</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --surface: #161b22;
+    --surface2: #21262d;
+    --border: #30363d;
+    --accent: #f0a500;
+    --accent2: #e05c00;
+    --green: #3fb950;
+    --red: #f85149;
+    --blue: #58a6ff;
+    --purple: #bc8cff;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --font-disp: 'Segoe UI', 'Noto Sans JP', sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: var(--font-disp); min-height: 100vh; }
+
+  /* ---- HEADER ---- */
+  header {
+    background: linear-gradient(135deg, #0d1117 0%, #1a1f2e 100%);
+    border-bottom: 2px solid var(--accent);
+    padding: 16px 24px;
+    display: flex; align-items: center; justify-content: space-between;
+    position: sticky; top: 0; z-index: 100;
+  }
+  .logo { font-size: 1.4rem; font-weight: 800; letter-spacing: -0.5px; }
+  .logo span { color: var(--accent); }
+  .header-actions { display: flex; gap: 10px; align-items: center; }
+  .user-badge {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 20px; padding: 6px 14px; font-size: 0.85rem;
+    cursor: pointer; transition: all 0.2s;
+  }
+  .user-badge:hover { border-color: var(--accent); }
+  .user-badge .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); display: inline-block; margin-right: 6px; }
+
+  /* ---- NAV TABS ---- */
+  nav {
+    display: flex; gap: 0; border-bottom: 1px solid var(--border);
+    background: var(--surface); padding: 0 24px;
+  }
+  .tab {
+    padding: 12px 20px; cursor: pointer; font-size: 0.9rem; font-weight: 600;
+    border-bottom: 3px solid transparent; color: var(--muted);
+    transition: all 0.2s; white-space: nowrap;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+  /* ---- MAIN ---- */
+  main { padding: 24px; max-width: 1600px; margin: 0 auto; }
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* ---- SETUP PAGE ---- */
+  .setup-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 20px;
+  }
+  .card h2 { font-size: 1rem; font-weight: 700; margin-bottom: 16px; color: var(--accent); display: flex; align-items: center; gap: 8px; }
+  .team-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .team-input {
+    display: flex; align-items: center; gap: 8px;
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 8px; padding: 8px 10px;
+  }
+  .team-num { color: var(--muted); font-size: 0.75rem; min-width: 22px; font-weight: 700; }
+  .team-input input {
+    background: none; border: none; color: var(--text);
+    font-size: 0.85rem; width: 100%; outline: none;
+  }
+  .team-input input::placeholder { color: var(--muted); }
+  .team-input input:focus { color: var(--accent); }
+
+  .btn {
+    padding: 10px 20px; border-radius: 8px; border: none;
+    font-size: 0.9rem; font-weight: 700; cursor: pointer; transition: all 0.2s;
+  }
+  .btn-primary { background: var(--accent); color: #000; }
+  .btn-primary:hover { background: #ffb800; transform: translateY(-1px); }
+  .btn-secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+  .btn-secondary:hover { border-color: var(--accent); }
+  .btn-danger { background: #300; color: var(--red); border: 1px solid var(--red); }
+  .btn-danger:hover { background: var(--red); color: #fff; }
+  .btn-sm { padding: 6px 12px; font-size: 0.8rem; }
+  .btn-xs { padding: 3px 8px; font-size: 0.75rem; }
+
+  .user-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+  .user-item {
+    display: flex; align-items: center; justify-content: space-between;
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 8px; padding: 10px 14px;
+  }
+  .user-name { font-weight: 600; font-size: 0.9rem; }
+  .user-score-badge {
+    background: var(--accent); color: #000;
+    border-radius: 12px; padding: 2px 10px; font-size: 0.8rem; font-weight: 800;
+  }
+  .add-user-row { display: flex; gap: 8px; }
+  .add-user-row input {
+    flex: 1; background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 8px; padding: 10px 12px; color: var(--text); font-size: 0.9rem; outline: none;
+  }
+  .add-user-row input:focus { border-color: var(--accent); }
+
+  /* ---- BRACKET PAGE ---- */
+  .bracket-controls {
+    display: flex; align-items: center; gap: 12px; margin-bottom: 20px;
+    flex-wrap: wrap;
+  }
+  .user-selector {
+    display: flex; gap: 8px; flex-wrap: wrap; flex: 1;
+  }
+  .user-btn {
+    padding: 7px 16px; border-radius: 20px; border: 1.5px solid var(--border);
+    background: var(--surface2); color: var(--muted); cursor: pointer;
+    font-size: 0.82rem; font-weight: 600; transition: all 0.2s;
+  }
+  .user-btn:hover { border-color: var(--accent); color: var(--text); }
+  .user-btn.active { background: var(--accent); color: #000; border-color: var(--accent); }
+  .user-btn.official { background: linear-gradient(135deg, #f0a500, #e05c00); color: #000; border-color: transparent; }
+
+  .mode-badge {
+    padding: 6px 14px; border-radius: 20px; font-size: 0.8rem; font-weight: 700;
+    background: var(--purple); color: #fff;
+  }
+  .mode-badge.official { background: linear-gradient(135deg, #f0a500, #e05c00); color: #000; }
+
+  /* ---- BRACKET SCROLL ---- */
+  .bracket-scroll { overflow-x: auto; padding-bottom: 12px; }
+  .bracket {
+    display: flex; gap: 0; min-width: max-content;
+    padding: 16px 8px;
+  }
+  .round-col { display: flex; flex-direction: column; min-width: 160px; }
+  .round-header {
+    text-align: center; font-size: 0.75rem; font-weight: 700;
+    color: var(--accent); letter-spacing: 0.08em; text-transform: uppercase;
+    margin-bottom: 8px; padding: 4px;
+  }
+  .round-matches { display: flex; flex-direction: column; justify-content: space-around; flex: 1; }
+
+  .match-wrapper { display: flex; align-items: center; flex: 1; }
+  .match {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 8px; overflow: hidden; width: 148px; flex-shrink: 0;
+    transition: all 0.15s;
+  }
+  .match:hover { border-color: var(--accent); }
+  .match-slot {
+    display: flex; align-items: center; padding: 8px 10px; gap: 6px;
+    cursor: pointer; transition: background 0.15s; min-height: 34px;
+    border-bottom: 1px solid var(--border); position: relative;
+  }
+  .match-slot:last-child { border-bottom: none; }
+  .match-slot:hover { background: rgba(240,165,0,0.08); }
+  .match-slot.winner { background: rgba(240,165,0,0.15); }
+  .match-slot.winner .slot-name { color: var(--accent); font-weight: 700; }
+  .match-slot.loser { opacity: 0.45; }
+  .match-slot.correct { background: rgba(63,185,80,0.12); }
+  .match-slot.correct .slot-name { color: var(--green); }
+  .match-slot.wrong { background: rgba(248,81,73,0.08); }
+  .match-slot.wrong .slot-name { color: var(--red); }
+  .slot-seed { font-size: 0.68rem; color: var(--muted); min-width: 16px; }
+  .slot-name { font-size: 0.8rem; color: var(--text); flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .slot-check { font-size: 0.75rem; }
+
+  /* connectors */
+  .connector { width: 20px; flex-shrink: 0; display: flex; align-items: center; position: relative; }
+  .connector svg { width: 20px; overflow: visible; }
+
+  /* ---- LEADERBOARD ---- */
+  .leaderboard-table { width: 100%; border-collapse: collapse; }
+  .leaderboard-table th {
+    text-align: left; padding: 10px 14px; border-bottom: 2px solid var(--border);
+    color: var(--muted); font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;
+  }
+  .leaderboard-table td {
+    padding: 12px 14px; border-bottom: 1px solid var(--border); vertical-align: middle;
+  }
+  .leaderboard-table tr:hover td { background: rgba(240,165,0,0.04); }
+  .rank-badge {
+    width: 30px; height: 30px; border-radius: 50%; display: inline-flex;
+    align-items: center; justify-content: center; font-weight: 800; font-size: 0.85rem;
+  }
+  .rank-1 { background: var(--accent); color: #000; }
+  .rank-2 { background: #8b949e; color: #000; }
+  .rank-3 { background: #8b6914; color: #fff; }
+  .rank-n { background: var(--surface2); color: var(--muted); }
+  .progress-bar { background: var(--surface2); border-radius: 4px; height: 6px; margin-top: 4px; overflow: hidden; }
+  .progress-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2)); border-radius: 4px; transition: width 0.5s; }
+
+  .score-detail { display: flex; gap: 6px; flex-wrap: wrap; }
+  .round-score {
+    padding: 2px 8px; border-radius: 4px; font-size: 0.75rem; font-weight: 700;
+    background: var(--surface2); border: 1px solid var(--border);
+  }
+
+  /* ---- TOAST ---- */
+  #toast {
+    position: fixed; bottom: 24px; right: 24px;
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 12px 18px; font-size: 0.88rem;
+    z-index: 1000; transform: translateY(100px); opacity: 0;
+    transition: all 0.3s; pointer-events: none;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+  }
+  #toast.show { transform: translateY(0); opacity: 1; }
+  #toast.success { border-color: var(--green); }
+  #toast.error { border-color: var(--red); }
+
+  /* ---- MODAL ---- */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.7);
+    z-index: 200; display: none; align-items: center; justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 14px; padding: 28px; width: 360px; max-width: 90vw;
+  }
+  .modal h3 { font-size: 1.1rem; font-weight: 700; margin-bottom: 16px; }
+  .modal input {
+    width: 100%; background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 8px; padding: 10px 14px; color: var(--text); font-size: 1rem;
+    outline: none; margin-bottom: 14px;
+  }
+  .modal input:focus { border-color: var(--accent); }
+  .modal-btns { display: flex; gap: 10px; justify-content: flex-end; }
+
+  /* ---- STATS ---- */
+  .stats-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; margin-bottom: 20px; }
+  .stat-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 18px;
+  }
+  .stat-card h3 { color: var(--muted); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 8px; }
+  .stat-value { font-size: 2rem; font-weight: 800; color: var(--accent); }
+  .stat-sub { color: var(--muted); font-size: 0.8rem; margin-top: 2px; }
+
+  .section-title { font-size: 1.1rem; font-weight: 700; margin-bottom: 14px; color: var(--text); }
+
+  /* ---- RESPONSIVE ---- */
+  @media (max-width: 700px) {
+    .setup-grid { grid-template-columns: 1fr; }
+    .team-grid { grid-template-columns: 1fr; }
+    main { padding: 12px; }
+    nav { padding: 0 8px; overflow-x: auto; }
+    .tab { padding: 10px 12px; font-size: 0.82rem; }
+  }
+
+  /* empty state */
+  .empty-state {
+    text-align: center; padding: 60px 20px; color: var(--muted);
+  }
+  .empty-state .icon { font-size: 3rem; margin-bottom: 12px; }
+  .empty-state p { font-size: 0.95rem; }
+
+  .chip {
+    display: inline-block; padding: 2px 9px; border-radius: 12px;
+    font-size: 0.75rem; font-weight: 700; border: 1px solid;
+  }
+  .chip-green { border-color: var(--green); color: var(--green); }
+  .chip-red { border-color: var(--red); color: var(--red); }
+  .chip-yellow { border-color: var(--accent); color: var(--accent); }
+  .chip-blue { border-color: var(--blue); color: var(--blue); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">🏆 <span>トーナメント</span>予想バトル</div>
+  <div class="header-actions">
+    <div class="user-badge" id="currentUserBadge" onclick="showUserModal()">
+      <span class="dot"></span><span id="currentUserName">ユーザー選択</span>
+    </div>
+    <button class="btn btn-secondary btn-sm" onclick="exportData()">💾 エクスポート</button>
+    <button class="btn btn-secondary btn-sm" onclick="importData()">📥 インポート</button>
+  </div>
+</header>
+
+<nav>
+  <div class="tab active" onclick="showPage('setup')">⚙️ 設定</div>
+  <div class="tab" onclick="showPage('bracket')">🏆 ブラケット</div>
+  <div class="tab" onclick="showPage('leaderboard')">📊 ランキング</div>
+  <div class="tab" onclick="showPage('stats')">📈 統計</div>
+</nav>
+
+<main>
+  <!-- SETUP PAGE -->
+  <div class="page active" id="page-setup">
+    <div class="setup-grid">
+      <!-- Teams -->
+      <div class="card">
+        <h2>⚽ チーム設定 <button class="btn btn-secondary btn-xs" onclick="fillSampleTeams()">サンプル入力</button></h2>
+        <div class="team-grid" id="teamGrid"></div>
+        <div style="margin-top:14px; display:flex; gap:8px;">
+          <button class="btn btn-primary" onclick="saveTeams()">✅ チームを保存</button>
+          <button class="btn btn-danger btn-sm" onclick="resetTeams()">リセット</button>
+        </div>
+      </div>
+
+      <!-- Users -->
+      <div class="card">
+        <h2>👥 参加者管理</h2>
+        <div class="user-list" id="userList"></div>
+        <div class="add-user-row">
+          <input type="text" id="newUserInput" placeholder="参加者名を入力..." onkeydown="if(event.key==='Enter')addUser()">
+          <button class="btn btn-primary" onclick="addUser()">追加</button>
+        </div>
+        <div style="margin-top:12px;">
+          <p style="color:var(--muted); font-size:0.8rem; line-height:1.6;">
+            💡 各参加者が「ブラケット」タブで独自の予想を入力できます。<br>
+            🏅 「公式結果」を入力して正解数を自動集計します。
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Status -->
+    <div class="card" style="margin-top:20px;">
+      <h2>📋 現在の状況</h2>
+      <div id="statusSummary" style="color:var(--muted); font-size:0.9rem; line-height:1.8;"></div>
+    </div>
+  </div>
+
+  <!-- BRACKET PAGE -->
+  <div class="page" id="page-bracket">
+    <div class="bracket-controls">
+      <div class="user-selector" id="userSelector"></div>
+      <div id="modeBadge" class="mode-badge">📝 予想入力中</div>
+      <button class="btn btn-primary btn-sm" id="saveBracketBtn" onclick="savePrediction()">💾 予想を保存</button>
+    </div>
+    <div style="color:var(--muted); font-size:0.82rem; margin-bottom:10px;" id="bracketHint">
+      チームをクリックして勝者を選択してください。勝者が自動的に次ラウンドへ進みます。
+    </div>
+    <div class="bracket-scroll">
+      <div class="bracket" id="bracketContainer"></div>
+    </div>
+  </div>
+
+  <!-- LEADERBOARD PAGE -->
+  <div class="page" id="page-leaderboard">
+    <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:20px; flex-wrap:wrap; gap:10px;">
+      <div class="section-title">📊 予想ランキング</div>
+      <div style="color:var(--muted); font-size:0.82rem;" id="leaderboardStatus"></div>
+    </div>
+    <div class="card" style="padding:0; overflow:hidden;">
+      <table class="leaderboard-table">
+        <thead>
+          <tr>
+            <th>順位</th>
+            <th>参加者</th>
+            <th>正解数</th>
+            <th>進捗</th>
+            <th>ラウンド別</th>
+          </tr>
+        </thead>
+        <tbody id="leaderboardBody"></tbody>
+      </table>
+    </div>
+    <div id="noLeaderboard" class="empty-state" style="display:none;">
+      <div class="icon">🏆</div>
+      <p>公式結果が入力されると<br>ランキングが表示されます</p>
+    </div>
+  </div>
+
+  <!-- STATS PAGE -->
+  <div class="page" id="page-stats">
+    <div class="stats-grid" id="statsGrid"></div>
+    <div class="section-title">🔥 チーム別予想人気度</div>
+    <div class="card" id="teamPopularity"></div>
+  </div>
+</main>
+
+<!-- User Select Modal -->
+<div class="modal-overlay" id="userModal">
+  <div class="modal">
+    <h3>👤 ユーザーを選択</h3>
+    <div id="modalUserList" style="display:flex; flex-direction:column; gap:8px; margin-bottom:16px; max-height:300px; overflow-y:auto;"></div>
+    <div class="modal-btns">
+      <button class="btn btn-secondary" onclick="closeUserModal()">キャンセル</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<!-- IMPORT file input -->
+<input type="file" id="importFile" accept=".json" style="display:none" onchange="handleImport(event)">
+
+<script>
+// ============================================================
+// STATE
+// ============================================================
+const STORAGE_KEY = 'tournament_bracket_v2';
+let state = {
+  teams: Array(32).fill('').map((_, i) => `チーム ${i + 1}`),
+  users: [],
+  predictions: {},   // { userName: { matchId: slotIndex } }
+  official: {},      // { matchId: slotIndex }
+  currentUser: null,
+  viewMode: 'user'   // 'user' | 'official'
+};
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const loaded = JSON.parse(raw);
+      state = { ...state, ...loaded };
+    }
+  } catch(e) {}
+}
+
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch(e) {}
+}
+
+// ============================================================
+// BRACKET STRUCTURE
+// 32 teams = R1(16), R2(8), R3(4), SF(2), F(1)
+// ============================================================
+const ROUNDS = [
+  { name: '1回戦', matches: 16 },
+  { name: '2回戦', matches: 8 },
+  { name: '準々決勝', matches: 4 },
+  { name: '準決勝', matches: 2 },
+  { name: '決勝', matches: 1 },
+];
+
+function matchId(round, index) { return `r${round}_m${index}`; }
+
+function getMatchWinner(predictions, round, index) {
+  const result = predictions[matchId(round, index)];
+  if (result === undefined || result === null) return null;
+  return getMatchSlotTeam(predictions, round, index, result);
+}
+
+function getMatchSlotTeam(predictions, round, index, slot) {
+  if (round === 0) {
+    return state.teams[index * 2 + slot] || null;
+  }
+  const prevMatch = Math.floor(index * 2) + slot;
+  return getMatchWinner(predictions, round - 1, prevMatch);
+}
+
+// ============================================================
+// NAVIGATION
+// ============================================================
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  const tabs = { setup: 0, bracket: 1, leaderboard: 2, stats: 3 };
+  document.querySelectorAll('.tab')[tabs[name]].classList.add('active');
+
+  if (name === 'bracket') renderBracket();
+  if (name === 'leaderboard') renderLeaderboard();
+  if (name === 'stats') renderStats();
+  if (name === 'setup') renderSetup();
+}
+
+// ============================================================
+// SETUP PAGE
+// ============================================================
+function renderSetup() {
+  // Team grid
+  const grid = document.getElementById('teamGrid');
+  grid.innerHTML = '';
+  for (let i = 0; i < 32; i++) {
+    const div = document.createElement('div');
+    div.className = 'team-input';
+    div.innerHTML = `<span class="team-num">${i + 1}</span>
+      <input type="text" value="${esc(state.teams[i] || '')}" placeholder="チーム ${i+1}" 
+        data-idx="${i}" onchange="state.teams[${i}]=this.value">`;
+    grid.appendChild(div);
+  }
+  // User list
+  renderUserList();
+  renderStatusSummary();
+}
+
+function renderUserList() {
+  const list = document.getElementById('userList');
+  list.innerHTML = '';
+  if (state.users.length === 0) {
+    list.innerHTML = '<div style="color:var(--muted);font-size:0.85rem;padding:8px 0;">参加者がいません</div>';
+    return;
+  }
+  state.users.forEach(u => {
+    const score = calcScore(u);
+    const div = document.createElement('div');
+    div.className = 'user-item';
+    div.innerHTML = `
+      <div style="display:flex;align-items:center;gap:10px;">
+        <span class="user-name">${esc(u)}</span>
+        ${hasPrediction(u) ? '<span class="chip chip-green">予想済</span>' : '<span class="chip chip-yellow">未入力</span>'}
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        ${score !== null ? `<span class="user-score-badge">${score}pt</span>` : ''}
+        <button class="btn btn-danger btn-xs" onclick="removeUser('${esc(u)}')">削除</button>
+      </div>`;
+    list.appendChild(div);
+  });
+}
+
+function renderStatusSummary() {
+  const el = document.getElementById('statusSummary');
+  const officialCount = Object.keys(state.official).length;
+  const maxMatches = 31;
+  const pct = Math.round(officialCount / maxMatches * 100);
+  el.innerHTML = `
+    👥 参加者: <strong>${state.users.length}人</strong> &nbsp;|&nbsp;
+    ⚽ チーム: <strong>${state.teams.filter(t => t.trim()).length} / 32チーム</strong> &nbsp;|&nbsp;
+    🏆 公式結果入力: <strong>${officialCount} / ${maxMatches}試合 (${pct}%)</strong> &nbsp;|&nbsp;
+    📝 予想提出済: <strong>${state.users.filter(u => hasPrediction(u)).length}人</strong>
+  `;
+}
+
+function saveTeams() {
+  // read from DOM inputs
+  document.querySelectorAll('#teamGrid input').forEach(inp => {
+    const idx = parseInt(inp.dataset.idx);
+    state.teams[idx] = inp.value.trim() || `チーム ${idx + 1}`;
+  });
+  saveState();
+  showToast('✅ チームを保存しました', 'success');
+  renderStatusSummary();
+}
+
+function resetTeams() {
+  if (!confirm('チーム名をすべてリセットしますか？')) return;
+  state.teams = Array(32).fill('').map((_, i) => `チーム ${i + 1}`);
+  state.predictions = {};
+  state.official = {};
+  saveState();
+  renderSetup();
+  showToast('リセットしました', 'error');
+}
+
+function fillSampleTeams() {
+  const samples = [
+    'マンチェスターC', 'リバプール', 'レアルマドリード', 'バルセロナ',
+    'バイエルン', 'ドルトムント', 'パリSG', 'マルセイユ',
+    'ユベントス', 'インテル', 'アトレティコ', 'セビージャ',
+    'チェルシー', 'アーセナル', 'アヤックス', 'ポルト',
+    'ナポリ', 'ミラン', 'ベンフィカ', 'ブラガ',
+    'ライプツィヒ', 'フランクフルト', 'リヨン', 'モナコ',
+    'トッテナム', 'ニューカッスル', 'シャフタール', 'ディナモ',
+    'セルティック', 'レンジャーズ', 'スポルティング', 'ズルテ',
+  ];
+  state.teams = samples;
+  saveState();
+  renderSetup();
+  showToast('サンプルチームを入力しました', 'success');
+}
+
+function addUser() {
+  const inp = document.getElementById('newUserInput');
+  const name = inp.value.trim();
+  if (!name) return;
+  if (state.users.includes(name)) { showToast('同じ名前の参加者が既にいます', 'error'); return; }
+  state.users.push(name);
+  inp.value = '';
+  saveState();
+  renderUserList();
+  renderStatusSummary();
+  showToast(`👤 ${name} を追加しました`, 'success');
+}
+
+function removeUser(name) {
+  if (!confirm(`${name} を削除しますか？この参加者の予想も削除されます。`)) return;
+  state.users = state.users.filter(u => u !== name);
+  delete state.predictions[name];
+  if (state.currentUser === name) state.currentUser = null;
+  saveState();
+  renderUserList();
+  renderStatusSummary();
+  showToast(`削除しました`, 'error');
+}
+
+function hasPrediction(user) {
+  return state.predictions[user] && Object.keys(state.predictions[user]).length > 0;
+}
+
+// ============================================================
+// BRACKET RENDER
+// ============================================================
+let currentPredictions = {}; // working copy while editing
+
+function renderBracket() {
+  renderUserSelector();
+  rebuildBracket();
+}
+
+function renderUserSelector() {
+  const sel = document.getElementById('userSelector');
+  sel.innerHTML = '';
+  // Official button
+  const offBtn = document.createElement('button');
+  offBtn.className = 'user-btn official' + (state.viewMode === 'official' ? ' active' : '');
+  offBtn.textContent = '🏅 公式結果';
+  offBtn.onclick = () => selectBracketView('official');
+  sel.appendChild(offBtn);
+
+  state.users.forEach(u => {
+    const btn = document.createElement('button');
+    btn.className = 'user-btn' + (state.viewMode === 'user' && state.currentUser === u ? ' active' : '');
+    btn.textContent = u;
+    btn.onclick = () => selectBracketView('user', u);
+    sel.appendChild(btn);
+  });
+}
+
+function selectBracketView(mode, user) {
+  state.viewMode = mode;
+  if (mode === 'user') {
+    state.currentUser = user;
+    document.getElementById('currentUserName').textContent = user;
+    currentPredictions = JSON.parse(JSON.stringify(state.predictions[user] || {}));
+  } else {
+    currentPredictions = JSON.parse(JSON.stringify(state.official));
+  }
+  saveState();
+  renderUserSelector();
+  rebuildBracket();
+  const badge = document.getElementById('modeBadge');
+  const hint = document.getElementById('bracketHint');
+  if (mode === 'official') {
+    badge.textContent = '🏅 公式結果入力中';
+    badge.className = 'mode-badge official';
+    hint.textContent = '公式の試合結果を入力してください。参加者の正解数が自動集計されます。';
+  } else {
+    badge.textContent = `📝 ${user} の予想入力中`;
+    badge.className = 'mode-badge';
+    hint.textContent = 'チームをクリックして勝者を選択してください。勝者が自動的に次ラウンドへ進みます。';
+  }
+}
+
+function rebuildBracket() {
+  const container = document.getElementById('bracketContainer');
+  container.innerHTML = '';
+
+  // Compare with official for coloring
+  const officialPred = state.official;
+  const isOfficial = state.viewMode === 'official';
+
+  ROUNDS.forEach((round, ri) => {
+    const col = document.createElement('div');
+    col.className = 'round-col';
+
+    const header = document.createElement('div');
+    header.className = 'round-header';
+    header.textContent = round.name;
+    col.appendChild(header);
+
+    const matchesDiv = document.createElement('div');
+    matchesDiv.className = 'round-matches';
+
+    for (let mi = 0; mi < round.matches; mi++) {
+      const wrapper = document.createElement('div');
+      wrapper.className = 'match-wrapper';
+      wrapper.style.flex = `${Math.pow(2, ri + 1)}`;
+
+      const matchDiv = document.createElement('div');
+      matchDiv.className = 'match';
+
+      const mid = matchId(ri, mi);
+      const picked = currentPredictions[mid];  // slot index (0 or 1) or undefined
+      const officialPicked = officialPred[mid]; // slot index or undefined
+
+      for (let si = 0; si < 2; si++) {
+        const teamName = getMatchSlotTeam(currentPredictions, ri, mi, si);
+        const slot = document.createElement('div');
+        slot.className = 'match-slot';
+        slot.dataset.mid = mid;
+        slot.dataset.slot = si;
+
+        if (picked === si) slot.classList.add('winner');
+        else if (picked !== undefined) slot.classList.add('loser');
+
+        // color coding: compare user pred vs official
+        if (!isOfficial && officialPicked !== undefined && picked !== undefined) {
+          const userWin = getMatchSlotTeam(currentPredictions, ri, mi, picked);
+          const offWin = getMatchSlotTeam(officialPred, ri, mi, officialPicked);
+          if (picked === si) {
+            if (userWin === offWin) slot.classList.add('correct');
+            else slot.classList.add('wrong');
+          }
+        }
+
+        let checkIcon = '';
+        if (!isOfficial && officialPicked !== undefined && picked !== undefined && picked === si) {
+          const userWin = getMatchSlotTeam(currentPredictions, ri, mi, picked);
+          const offWin = getMatchSlotTeam(officialPred, ri, mi, officialPicked);
+          checkIcon = userWin === offWin ? '✅' : '❌';
+        }
+
+        const seedNum = ri === 0 ? (mi * 2 + si + 1) : '';
+        slot.innerHTML = `
+          <span class="slot-seed">${seedNum}</span>
+          <span class="slot-name" title="${esc(teamName || '')}">${esc(teamName || '—')}</span>
+          <span class="slot-check">${checkIcon}</span>`;
+        slot.onclick = () => handleSlotClick(ri, mi, si);
+        matchDiv.appendChild(slot);
+      }
+
+      wrapper.appendChild(matchDiv);
+
+      // Connector line
+      if (ri < ROUNDS.length - 1) {
+        const conn = document.createElement('div');
+        conn.className = 'connector';
+        const isTop = mi % 2 === 0;
+        conn.innerHTML = `<svg height="100%" viewBox="0 0 20 100" preserveAspectRatio="none">
+          <path d="${isTop ? 'M0,50 L10,50 L10,100' : 'M0,50 L10,50 L10,0'}" 
+            fill="none" stroke="#30363d" stroke-width="1.5"/>
+        </svg>`;
+        wrapper.appendChild(conn);
+      }
+
+      matchesDiv.appendChild(wrapper);
+    }
+
+    col.appendChild(matchesDiv);
+    container.appendChild(col);
+  });
+}
+
+function handleSlotClick(round, matchIndex, slot) {
+  const mid = matchId(round, matchIndex);
+  const teamName = getMatchSlotTeam(currentPredictions, round, matchIndex, slot);
+  if (!teamName) return;
+
+  // Set winner
+  currentPredictions[mid] = slot;
+
+  // Cascade: clear downstream if the winner changed
+  clearDownstream(round, matchIndex);
+
+  rebuildBracket();
+}
+
+function clearDownstream(round, matchIndex) {
+  if (round >= ROUNDS.length - 1) return;
+  const nextRound = round + 1;
+  const nextMatchIndex = Math.floor(matchIndex / 2);
+  const nextSlot = matchIndex % 2;
+  const nextMid = matchId(nextRound, nextMatchIndex);
+
+  // If a choice was made in the next round that involved the slot from this match
+  const nextPicked = currentPredictions[nextMid];
+  if (nextPicked !== undefined) {
+    const winner = getMatchSlotTeam(currentPredictions, round, matchIndex, currentPredictions[matchId(round, matchIndex)]);
+    const nextSlotTeam = getMatchSlotTeam(currentPredictions, nextRound, nextMatchIndex, nextPicked);
+    // just clear the next round selection to be safe
+    delete currentPredictions[nextMid];
+    clearDownstream(nextRound, nextMatchIndex);
+  }
+}
+
+function savePrediction() {
+  if (state.viewMode === 'official') {
+    state.official = JSON.parse(JSON.stringify(currentPredictions));
+    saveState();
+    showToast('🏅 公式結果を保存しました', 'success');
+  } else {
+    if (!state.currentUser) { showToast('ユーザーを選択してください', 'error'); return; }
+    state.predictions[state.currentUser] = JSON.parse(JSON.stringify(currentPredictions));
+    saveState();
+    showToast(`✅ ${state.currentUser} の予想を保存しました`, 'success');
+    renderSetup(); // update status
+  }
+}
+
+// ============================================================
+// SCORE CALCULATION
+// ============================================================
+function calcScore(user) {
+  const pred = state.predictions[user];
+  if (!pred) return null;
+  if (Object.keys(state.official).length === 0) return null;
+
+  let score = 0;
+  ROUNDS.forEach((round, ri) => {
+    for (let mi = 0; mi < round.matches; mi++) {
+      const mid = matchId(ri, mi);
+      if (state.official[mid] === undefined) continue;
+      if (pred[mid] === undefined) continue;
+      const offWin = getMatchSlotTeam(state.official, ri, mi, state.official[mid]);
+      const userWin = getMatchSlotTeam(pred, ri, mi, pred[mid]);
+      if (offWin && userWin && offWin === userWin) score++;
+    }
+  });
+  return score;
+}
+
+function calcScoreByRound(user) {
+  const pred = state.predictions[user];
+  if (!pred) return null;
+  return ROUNDS.map((round, ri) => {
+    let s = 0, total = 0;
+    for (let mi = 0; mi < round.matches; mi++) {
+      const mid = matchId(ri, mi);
+      if (state.official[mid] !== undefined) {
+        total++;
+        if (pred[mid] !== undefined) {
+          const offWin = getMatchSlotTeam(state.official, ri, mi, state.official[mid]);
+          const userWin = getMatchSlotTeam(pred, ri, mi, pred[mid]);
+          if (offWin && userWin && offWin === userWin) s++;
+        }
+      }
+    }
+    return { correct: s, total };
+  });
+}
+
+// ============================================================
+// LEADERBOARD
+// ============================================================
+function renderLeaderboard() {
+  const officialCount = Object.keys(state.official).length;
+  const maxMatches = 31;
+  document.getElementById('leaderboardStatus').textContent =
+    `公式結果: ${officialCount} / ${maxMatches}試合入力済`;
+
+  const body = document.getElementById('leaderboardBody');
+  const noLB = document.getElementById('noLeaderboard');
+
+  if (officialCount === 0) {
+    body.innerHTML = '';
+    noLB.style.display = 'block';
+    return;
+  }
+  noLB.style.display = 'none';
+
+  const scores = state.users.map(u => ({
+    name: u,
+    score: calcScore(u) ?? 0,
+    byRound: calcScoreByRound(u),
+  })).sort((a, b) => b.score - a.score);
+
+  body.innerHTML = '';
+  scores.forEach((s, idx) => {
+    const rank = idx + 1;
+    const rankClass = rank <= 3 ? `rank-${rank}` : 'rank-n';
+    const pct = Math.round(s.score / officialCount * 100);
+    const roundBadges = (s.byRound || []).map((r, ri) =>
+      `<span class="round-score" title="${ROUNDS[ri].name}">${r.correct}/${r.total}</span>`
+    ).join('');
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><span class="rank-badge ${rankClass}">${rank}</span></td>
+      <td><strong>${esc(s.name)}</strong></td>
+      <td><strong style="color:var(--accent);font-size:1.1rem;">${s.score}</strong> <span style="color:var(--muted);font-size:0.8rem;">/ ${officialCount}</span></td>
+      <td style="min-width:120px;">
+        <div style="font-size:0.78rem;color:var(--muted);margin-bottom:3px;">${pct}%</div>
+        <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+      </td>
+      <td><div class="score-detail">${roundBadges}</div></td>`;
+    body.appendChild(tr);
+  });
+}
+
+// ============================================================
+// STATS PAGE
+// ============================================================
+function renderStats() {
+  const officialCount = Object.keys(state.official).length;
+  const maxMatches = 31;
+  const submitted = state.users.filter(u => hasPrediction(u)).length;
+
+  document.getElementById('statsGrid').innerHTML = `
+    <div class="stat-card">
+      <h3>参加者数</h3>
+      <div class="stat-value">${state.users.length}</div>
+      <div class="stat-sub">うち ${submitted}人が予想提出済</div>
+    </div>
+    <div class="stat-card">
+      <h3>公式結果入力</h3>
+      <div class="stat-value">${officialCount}</div>
+      <div class="stat-sub">/ ${maxMatches} 試合 (${Math.round(officialCount/maxMatches*100)}%)</div>
+    </div>
+    <div class="stat-card">
+      <h3>トップスコア</h3>
+      <div class="stat-value">${state.users.length > 0 && officialCount > 0
+        ? Math.max(...state.users.map(u => calcScore(u) ?? 0))
+        : '—'}</div>
+      <div class="stat-sub">正解数</div>
+    </div>
+    <div class="stat-card">
+      <h3>平均正解数</h3>
+      <div class="stat-value">${state.users.length > 0 && officialCount > 0
+        ? (state.users.reduce((acc, u) => acc + (calcScore(u) ?? 0), 0) / state.users.length).toFixed(1)
+        : '—'}</div>
+      <div class="stat-sub">参加者全体平均</div>
+    </div>`;
+
+  // Team popularity
+  const pop = document.getElementById('teamPopularity');
+  if (state.users.length === 0) {
+    pop.innerHTML = '<div style="color:var(--muted);padding:16px;">参加者がいません</div>';
+    return;
+  }
+
+  // Count champion picks (final match winner)
+  const finalMid = matchId(4, 0);
+  const champCounts = {};
+  state.users.forEach(u => {
+    const pred = state.predictions[u];
+    if (!pred) return;
+    if (pred[finalMid] === undefined) return;
+    const team = getMatchSlotTeam(pred, 4, 0, pred[finalMid]);
+    if (team) champCounts[team] = (champCounts[team] || 0) + 1;
+  });
+
+  const total = Object.values(champCounts).reduce((a, b) => a + b, 0) || 1;
+  const sorted = Object.entries(champCounts).sort((a, b) => b[1] - a[1]);
+
+  if (sorted.length === 0) {
+    pop.innerHTML = '<div style="color:var(--muted);padding:16px;">優勝予想がまだ入力されていません</div>';
+    return;
+  }
+
+  pop.innerHTML = `<h3 style="color:var(--muted);font-size:0.8rem;margin-bottom:14px;">🏆 優勝予想（決勝ラウンド）</h3>` + sorted.map(([team, cnt], i) => {
+    const pct = Math.round(cnt / state.users.filter(u => hasPrediction(u)).length * 100);
+    return `<div style="margin-bottom:10px;">
+      <div style="display:flex;justify-content:space-between;margin-bottom:4px;">
+        <span style="font-weight:600;">${i + 1}. ${esc(team)}</span>
+        <span style="color:var(--muted);font-size:0.82rem;">${cnt}票 (${pct}%)</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+    </div>`;
+  }).join('');
+}
+
+// ============================================================
+// USER MODAL
+// ============================================================
+function showUserModal() {
+  const list = document.getElementById('modalUserList');
+  list.innerHTML = '';
+  const offBtn = document.createElement('button');
+  offBtn.className = 'btn btn-secondary';
+  offBtn.style = 'width:100%;text-align:left;padding:12px;';
+  offBtn.innerHTML = '🏅 公式結果モード';
+  offBtn.onclick = () => { selectBracketView('official'); closeUserModal(); showPage('bracket'); };
+  list.appendChild(offBtn);
+
+  state.users.forEach(u => {
+    const btn = document.createElement('button');
+    btn.className = 'btn btn-secondary';
+    btn.style = 'width:100%;text-align:left;padding:12px;';
+    btn.innerHTML = `👤 ${esc(u)} ${hasPrediction(u) ? '<span class="chip chip-green" style="margin-left:6px;">予想済</span>' : ''}`;
+    btn.onclick = () => {
+      selectBracketView('user', u);
+      closeUserModal();
+      showPage('bracket');
+    };
+    list.appendChild(btn);
+  });
+
+  if (state.users.length === 0) {
+    list.innerHTML = '<div style="color:var(--muted);font-size:0.85rem;">参加者を先に設定タブで追加してください</div>';
+  }
+  document.getElementById('userModal').classList.add('open');
+}
+function closeUserModal() { document.getElementById('userModal').classList.remove('open'); }
+
+// ============================================================
+// EXPORT / IMPORT
+// ============================================================
+function exportData() {
+  const json = JSON.stringify(state, null, 2);
+  const blob = new Blob([json], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `tournament_${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+  showToast('💾 エクスポートしました', 'success');
+}
+
+function importData() {
+  document.getElementById('importFile').click();
+}
+
+function handleImport(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const loaded = JSON.parse(ev.target.result);
+      state = { ...state, ...loaded };
+      saveState();
+      renderSetup();
+      showToast('📥 インポートしました', 'success');
+    } catch {
+      showToast('ファイルの読み込みに失敗しました', 'error');
+    }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+}
+
+// ============================================================
+// TOAST
+// ============================================================
+let toastTimer;
+function showToast(msg, type = '') {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'show ' + type;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.className = ''; }, 2800);
+}
+
+// ============================================================
+// UTIL
+// ============================================================
+function esc(str) {
+  return String(str || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ============================================================
+// INIT
+// ============================================================
+loadState();
+renderSetup();
+
+// Initialize currentPredictions
+if (state.viewMode === 'official') {
+  currentPredictions = JSON.parse(JSON.stringify(state.official));
+} else if (state.currentUser) {
+  currentPredictions = JSON.parse(JSON.stringify(state.predictions[state.currentUser] || {}));
+}
+</script>
+</body>
+</html>
